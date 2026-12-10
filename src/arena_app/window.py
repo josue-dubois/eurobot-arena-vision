@@ -9,7 +9,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import QSettings, Qt, QTimer
 from PySide6.QtGui import QImage, QPixmap
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QHBoxLayout, QLabel,
@@ -49,7 +49,14 @@ class MainWindow(QMainWindow):
         snapshot = QPushButton("Save snapshot", clicked=self.save_snapshot)
         self.views = QComboBox()
         self.views.addItem(CAMERA_VIEW)
-        self.alpha = QSlider(Qt.Orientation.Horizontal, minimum=0, maximum=100, value=40)
+        # Settings and reference photo are saved on every change and restored at startup
+        # (~/.config/arena-vision/).
+        self.settings = QSettings("arena-vision", "arena-app")
+        self.reference_file = Path(self.settings.fileName()).with_name("reference.png")
+        self.reference_file.parent.mkdir(parents=True, exist_ok=True)
+        opacity = self.settings.value("app/overlay_opacity", 40, type=int)
+        self.alpha = QSlider(Qt.Orientation.Horizontal, minimum=0, maximum=100, value=opacity)
+        self.alpha.valueChanged.connect(lambda value: self.settings.setValue("app/overlay_opacity", value))
 
         settings = QFormLayout()
         settings.addRow("view", self.views)
@@ -81,6 +88,7 @@ class MainWindow(QMainWindow):
         self.statusBar().addPermanentWidget(self.info)
 
         self.refresh_sources()
+        self.load_reference()
         self.timer = QTimer(timeout=self.tick)
         self.timer.start(30)
 
@@ -91,18 +99,24 @@ class MainWindow(QMainWindow):
         def update(value):
             self.detector.set_param(param.name, value)
 
+            self.settings.setValue(f"detector/{param.name}", value)
+
+        saved = self.settings.value(f"detector/{param.name}", param.default, type=type(param.default))
         if param.choices:
             editor = QComboBox()
             editor.addItems(param.choices)
-            editor.setCurrentText(str(param.default))
+            editor.setCurrentText(str(saved))  # ignored if no longer a valid choice
             editor.currentTextChanged.connect(update)
-            return editor
-        number = int if isinstance(param.default, int) else float
-        editor = QSpinBox() if number is int else QDoubleSpinBox()
-        editor.setRange(number(param.min), number(param.max))
-        editor.setSingleStep(number(param.step))
-        editor.setValue(param.default)
-        editor.valueChanged.connect(update)
+            value = editor.currentText()
+        else:
+            number = int if isinstance(param.default, int) else float
+            editor = QSpinBox() if number is int else QDoubleSpinBox()
+            editor.setRange(number(param.min), number(param.max))
+            editor.setSingleStep(number(param.step))
+            editor.setValue(saved)  # clamped to the range if the range changed
+            editor.valueChanged.connect(update)
+            value = editor.value()
+        self.detector.set_param(param.name, value)
         return editor
 
     # --- sources --------------------------------------------------------
@@ -138,13 +152,23 @@ class MainWindow(QMainWindow):
     def take_reference(self) -> None:
         if self.frame is None:
             self.statusBar().showMessage("No frame to use as reference", 3000)
-            return
-        try:
-            self.detector.set_reference(self.frame)
+        elif self.set_reference(self.frame):
+            cv2.imwrite(str(self.reference_file), self.frame)
             self.statusBar().showMessage("Reference photo taken", 3000)
+
+    def load_reference(self) -> None:
+        """Restore the reference photo taken in a previous session, if any."""
+        if self.reference_file.exists() and self.set_reference(cv2.imread(str(self.reference_file))):
+            self.statusBar().showMessage(f"Reference photo restored from {self.reference_file}", 5000)
+
+    def set_reference(self, frame: np.ndarray) -> bool:
+        try:
+            self.detector.set_reference(frame)
+            return True
         except Exception as error:
             traceback.print_exc()
             self.statusBar().showMessage(f"set_reference failed: {error!r}", 5000)
+            return False
 
     def save_snapshot(self) -> None:
         if self.frame is None:

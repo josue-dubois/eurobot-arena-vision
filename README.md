@@ -45,6 +45,7 @@ result = detector.process(frame)   # markers, grid, cell_mm, to_image(points_mm)
 - 2026-12-10 — API agreed; application written by Claude against a placeholder detector.
 - 2026-12-10 — Model scale corrected to 9.5 %; single unit = real-table mm; grid resolution
   picked from a list (12x8 … 120x80, default 60x40).
+- 2026-12-11 — App settings and reference photo persist across restarts (`~/.config/arena-vision/`).
 
 ## AI usage log
 
@@ -54,3 +55,5 @@ Model: Claude Opus 5.5 (`claude-opus-5-5`) through Claude Code (desktop app).
   Claude wrote `src/arena_app/`, `src/arena_vision/api.py` and the placeholder
   `detector.py`, plus this README. Context given: the lab PDFs, `assignment.pdf`,
   `table.pdf`, a photo of the model and the `scrcam` help text.
+- 2026-12-11 — Claude added settings and reference-photo persistence to `src/arena_app/window.py`
+  (prompt: keep the parameters, and the reference image, once modified).
