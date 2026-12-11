@@ -2,7 +2,7 @@
 #let subtitle = "Locating obstacles from a single phone camera"
 #let author = "Josué Dubois"
 #let repo = "https://github.com/josue-dubois/image-processing-lab"
-#let video = "[none yet]"
+#let video = "https://youtu.be/JxbwB_FzMJs"
 
 #set document(title: title, author: author)
 #set text(lang: "en", size: 11pt)
