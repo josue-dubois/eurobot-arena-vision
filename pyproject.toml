@@ -1,0 +1,24 @@
+[project]
+name = "arena-vision"
+version = "0.1.0"
+description = "Free-zone detection on the Eurobot 2027 arena (scale model) from a single phone camera"
+readme = "README.md"
+authors = [
+    { name = "Josué Dubois", email = "josue.dubois@icloud.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python>=5.1.0.95",
+    "pyside6-essentials>=6.12.1",
+]
+
+[project.scripts]
+arena-app = "arena_app:main"
+
+[tool.uv.build-backend]
+module-name = ["arena_vision", "arena_app"]
+
+[build-system]
+requires = ["uv_build>=0.13.13,<0.14.0"]
+build-backend = "uv_build"
