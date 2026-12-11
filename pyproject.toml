@@ -1,7 +1,7 @@
 [project]
 name = "arena-vision"
 version = "0.1.0"
-description = "Free-zone detection on the Eurobot 2027 arena (scale model) from a hand-held camera"
+description = "Free-zone detection on the Eurobot 2027 arena (scale model) from a single phone camera"
 readme = "README.md"
 authors = [
     { name = "Josué Dubois", email = "josue.dubois@icloud.com" }
